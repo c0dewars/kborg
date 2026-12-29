@@ -1,3 +1,8 @@
+# KBorg 0.9.1 — 2026-12-29
+
+- **Dependency security updates.** `serde_json` 1.0.157 fixes three advisories (RUSTSEC-2026-0649, RUSTSEC-2026-0650 and RUSTSEC-2026-0659). `kube` 5.3.0 includes the fix for RUSTSEC-2026-0600, which affects only its OpenSSL connector; KBorg uses rustls. `pin-project-lite` moves off a version withdrawn from crates.io, and `tokio`, `http`, `regex`, `flate2` and `serde-saphyr` are updated too.
+- **Building from source now needs Rust 1.95 or later** (was 1.89), because `kube` requires it. The release binaries are not affected.
+
 # KBorg 0.9.0 — 2026-11-16
 
 - **Start in Nodes with all namespaces.** A standard cluster launch opens the Nodes view. Explicit namespace options and per-context startup settings still apply. Press `c` on the connection review to search contexts. The active row is highlighted across the terminal, and EKS entries show the cluster name, region, and account.
