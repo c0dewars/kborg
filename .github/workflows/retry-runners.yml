@@ -1,0 +1,47 @@
+# Re-runs jobs that GitHub cancelled because no hosted runner was free.
+#
+# GitHub gives up on a job after about 15 minutes without a runner, which is
+# common for Apple Silicon macOS. This workflow starts only when one of the two
+# manual workflows below finishes. It repeats the failed jobs only if every one
+# of them failed with "not acquired by Runner", so a real build or test failure,
+# or a run somebody cancelled, is never retried. It checks out no code.
+name: Retry jobs without a runner
+on:
+  workflow_run:
+    workflows: [Signed release, Checks and platform builds]
+    types: [completed]
+permissions: {}
+jobs:
+  retry:
+    # Eight attempts wait about two hours in total.
+    if: >-
+      github.event.workflow_run.conclusion != 'success' &&
+      github.event.workflow_run.run_attempt < 8
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      checks: read
+    steps:
+      - name: Re-run failed jobs when only runners were missing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+        run: |
+          set -euo pipefail
+          jobs=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs?per_page=100" \
+            --jq '.jobs[] | select(.conclusion != "success" and .conclusion != "skipped") | .id')
+          if [ -z "$jobs" ]; then
+            echo "::notice::No failed job to retry"; exit 0
+          fi
+          for job in $jobs; do
+            missing=$(gh api "repos/$GH_REPO/check-runs/$job/annotations" \
+              --jq '[.[] | select(.message | startswith("The job was not acquired by Runner"))] | length')
+            if [ "$missing" = 0 ]; then
+              echo "::notice::Job $job failed for another reason; not retrying"; exit 0
+            fi
+          done
+          gh api -X POST "repos/$GH_REPO/actions/runs/$RUN_ID/rerun-failed-jobs"
+          echo "::notice::Attempt $ATTEMPT had no free runner; started attempt $((ATTEMPT + 1))"

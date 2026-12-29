@@ -83,6 +83,19 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'toolchain installation failed' }
           rustup target add '${{ matrix.target }}'
           if ($LASTEXITCODE -ne 0) { throw 'target installation failed' }
+      # Compiled dependencies for the native tests only: packaging below always
+      # compiles in a new empty directory, and tag runs and release.yml never
+      # use a cache. A cache is visible to later runs of the same branch (and to
+      # every branch once a run on main has saved it).
+      - name: Cache test dependencies
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            target
+          key: test-1.99.0-${{ matrix.target }}-${{ hashFiles('Cargo.lock') }}
       - name: Test natively
         run: |
           cargo test --locked --target '${{ matrix.target }}'
@@ -90,7 +103,13 @@ jobs:
       # Package-Release.ps1 builds the release binary itself, in a fresh target
       # directory, so a separate `cargo build --release` here was a second,
       # unused compile (4 to 11 minutes per platform).
+      # Branch runs use lighter optimization, which compiles much faster. Tag
+      # runs keep the Cargo.toml release profile (fat LTO, one codegen unit), as
+      # release.yml and the bench job do.
       - name: Package and smoke-test
+        env:
+          CARGO_PROFILE_RELEASE_LTO: ${{ startsWith(github.ref, 'refs/tags/') && 'fat' || 'thin' }}
+          CARGO_PROFILE_RELEASE_CODEGEN_UNITS: ${{ startsWith(github.ref, 'refs/tags/') && '1' || '16' }}
         run: ./scripts/Package-Release.ps1 -Target '${{ matrix.target }}' -SourceCommit '${{ github.sha }}'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
