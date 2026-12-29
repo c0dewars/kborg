@@ -1,8 +1,8 @@
 class Kborg < Formula
   desc "Fast Kubernetes terminal UI with multi-cluster dashboard and reviewed changes"
   homepage "https://github.com/c0dewars/kborg"
-  url "https://github.com/c0dewars/kborg/archive/refs/tags/v0.9.0.tar.gz"
-  sha256 "fb296e11873ee708fea7045a69a424178b469e6f01ca2394f24dab10dbd8dc70"
+  url "https://github.com/c0dewars/kborg/archive/refs/tags/v0.9.1.tar.gz"
+  sha256 "6fb8df748caee5c8b789f97a154249d25bebcaa8ca91e0b696d4f587dca162b3"
   license "Apache-2.0"
   head "https://github.com/c0dewars/kborg.git", branch: "main"
 
