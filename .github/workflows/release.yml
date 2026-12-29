@@ -98,7 +98,10 @@ jobs:
     permissions:
       contents: read
     strategy:
-      fail-fast: true
+      # A platform that fails or never gets a runner must not cancel the others:
+      # "Re-run failed jobs" then repeats only what is missing. `sign` still
+      # needs every build to pass.
+      fail-fast: false
       matrix:
         include:
           - runner: windows-2025
