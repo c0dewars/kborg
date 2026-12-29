@@ -24,4 +24,4 @@ cp packaging/homebrew/kborg.rb ../homebrew-tap/Formula/kborg.rb
 brew install c0dewars/tap/kborg && brew test kborg && kborg --version
 ```
 
-The formula builds with Homebrew's Rust (KBorg's minimum is 1.89), runs `kborg --version` and an offline `kborg --demo list pods` as its test, and installs bash, zsh and fish completions. A local build takes about a minute on Apple silicon.
+The formula builds with Homebrew's Rust (KBorg's minimum is 1.95), runs `kborg --version` and an offline `kborg --demo list pods` as its test, and installs bash, zsh and fish completions. A local build takes about a minute on Apple silicon.
